@@ -1,0 +1,56 @@
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import classification_report, confusion_matrix           
+df = pd.read_csv(r"C:\Users\Asus\Downloads\ML DATSETS\BAnk\Churn_Modelling.csv")
+
+# Inspect the data
+print(df.head())
+print(df.info())
+X = df.drop(['CustomerId', 'Surname', 'Exited'], axis=1)  # drop irrelevant and target columns
+y = df['Exited']
+
+# Convert categorical variables into numeric (One-Hot Encoding)
+X = pd.get_dummies(X, columns=['Geography', 'Gender'], drop_first=True)
+
+# Split into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+scaler = StandardScaler()
+
+# Fit only on train data
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# Initialize the model
+model = Sequential()
+
+# Input layer + first hidden layer
+model.add(Dense(units=16, activation='relu', input_dim=X_train.shape[1]))
+# Second hidden layer
+model.add(Dense(units=8, activation='relu'))
+# Output layer
+model.add(Dense(units=1, activation='sigmoid'))
+
+# Compile the model
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+# Train the model
+history = model.fit(X_train, y_train, epochs=50, batch_size=32, validation_split=0.2)
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+# Predict on test set
+y_pred_prob = model.predict(X_test)
+y_pred = (y_pred_prob > 0.5).astype(int)
+
+# Accuracy score
+acc = accuracy_score(y_test, y_pred)
+print("Accuracy:", acc)
+
+# Confusion matrix
+cm = confusion_matrix(y_test, y_pred)
+print("Confusion Matrix:\n", cm)
